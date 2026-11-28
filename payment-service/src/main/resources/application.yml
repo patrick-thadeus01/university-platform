@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5432/payment_db}
+    username: ${POSTGRES_USER:univ}
+    password: ${POSTGRES_PASSWORD:change-me-local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  sql:
+    init:
+      mode: never   # passer a "always" quand data.sql contient les donnees de demonstration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:univ}
+    password: ${RABBITMQ_PASSWORD:change-me-local}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  # TEMPORAIRE : le service demarre sans Spring Security tant que SecurityConfig n'est pas ecrit.
+  # QUAND SecurityConfig EST ECRIT : SUPPRIMER ces 3 lignes d'exclusion.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
+server:
+  port: 8083
+management:
+  server:
+    port: 9083
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: payment-service
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-at-least-32-characters-long-0123456789}
+    expiration-minutes: 60
+  internal-api-key: ${INTERNAL_API_KEY:change-me-internal-key}
+  provider:
+    delay-ms: ${PAYMENT_PROVIDER_DELAY_MS:8000}
+    failure-suffix: "0000"
+    delay-suffix: "9999"

@@ -1,0 +1,23 @@
+# Profil de test : base en memoire, sans Redis ni RabbitMQ, sans taches planifiees.
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  cache:
+    type: none
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  task:
+    scheduling:
+      enabled: false
+app:
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+  internal-api-key: test-internal-key

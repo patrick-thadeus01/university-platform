@@ -1,0 +1,2 @@
+# Les URI des services viennent des variables STUDENT_SERVICE_URL, ENROLLMENT_SERVICE_URL,
+# PAYMENT_SERVICE_URL et NOTIFICATION_SERVICE_URL (definies dans docker-compose.yml).

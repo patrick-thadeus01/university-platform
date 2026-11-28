@@ -1,0 +1,109 @@
+spring:
+  application:
+    name: enrollment-service
+  datasource:
+    url: ${ENROLLMENT_DB_URL:jdbc:postgresql://localhost:5432/enrollment_db}
+    username: ${POSTGRES_USER:univ}
+    password: ${POSTGRES_PASSWORD:change-me-local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  sql:
+    init:
+      mode: never   # passer a "always" quand data.sql contient les donnees de demonstration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:univ}
+    password: ${RABBITMQ_PASSWORD:change-me-local}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      repositories:
+        enabled: false
+  cache:
+    type: redis
+    redis:
+      time-to-live: 1h
+      key-prefix: "enrollment:"
+      use-key-prefix: true
+  # TEMPORAIRE : le service demarre sans Spring Security tant que SecurityConfig n'est pas ecrit.
+  # QUAND SecurityConfig EST ECRIT : SUPPRIMER ces 3 lignes d'exclusion.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
+server:
+  port: 8082
+management:
+  server:
+    port: 9082
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: enrollment-service
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-at-least-32-characters-long-0123456789}
+    expiration-minutes: 60
+  internal-api-key: ${INTERNAL_API_KEY:change-me-internal-key}
+  clients:
+    student:
+      base-url: ${STUDENT_SERVICE_URL:http://localhost:8081}
+      connect-timeout-ms: 2000
+      read-timeout-ms: 3000
+    payment:
+      base-url: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+      connect-timeout-ms: 2000
+      read-timeout-ms: 5000
+  enrollment:
+    expiry-hours: 48
+    max-payment-attempts: 3
+  reconciliation:
+    interval-ms: ${RECONCILIATION_INTERVAL_MS:300000}
+    min-age-seconds: 120
+  cache-ttl:
+    courses: 1h
+    results: 5m
+
+# Retry vers payment-service : max-attempts = nombre TOTAL d'appels (1 appel + 2 reprises,
+# attentes d'environ 500 ms puis 1 s). Passer a 4 pour avoir aussi l'attente de 2 s.
+resilience4j:
+  retry:
+    instances:
+      paymentClient:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        enable-randomized-wait: true
+        randomized-wait-factor: 0.2
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+  # Circuit breaker OPTIONNEL : actif seulement si @CircuitBreaker(name = "paymentClient") est ajoute
+  circuitbreaker:
+    instances:
+      paymentClient:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3

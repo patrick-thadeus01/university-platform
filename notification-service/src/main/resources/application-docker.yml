@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://postgres:5432/notification_db}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+  mail:
+    host: ${MAIL_HOST:mailhog}

@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # JOB 1 : compilation + tests unitaires + tests d'API/contrat (hors tests d'integration)
+  build-test:
+    name: build-test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, student-service, enrollment-service, payment-service, notification-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compiler et tester
+        working-directory: ${{ matrix.service }}
+        run: mvn -B verify -DexcludedGroups=integration
+      - name: Rapports en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-${{ matrix.service }}
+          path: ${{ matrix.service }}/target/surefire-reports
+
+  # JOB 2 : tests d'integration (classes marquees @Tag("integration"))
+  integration:
+    name: integration (${{ matrix.service }})
+    needs: build-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [student-service, enrollment-service, payment-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Tests d'integration
+        working-directory: ${{ matrix.service }}
+        run: mvn -B verify -Dgroups=integration
+      - name: Rapports en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-it-${{ matrix.service }}
+          path: ${{ matrix.service }}/target/surefire-reports
+
+  # JOB 3 : construction des images Docker (linux/amd64), sans publication
+  docker-build:
+    name: docker-build (${{ matrix.service }})
+    needs: build-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, student-service, enrollment-service, payment-service, notification-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  # JOB 4 : test systeme (PR vers main ou lancement manuel)
+  system-test:
+    needs: docker-build
+    if: ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparer le .env de test
+        run: |
+          cp .env.example .env
+          sed -i 's/^JWT_SECRET=.*/JWT_SECRET=ci-secret-ci-secret-ci-secret-0123456789/' .env
+          sed -i 's/^RECONCILIATION_INTERVAL_MS=.*/RECONCILIATION_INTERVAL_MS=20000/' .env
+      - name: Demarrer la plateforme
+        run: docker compose up -d --build
+      - name: Attendre que le gateway soit healthy
+        run: |
+          for i in $(seq 1 90); do
+            s=$(docker inspect --format '{{.State.Health.Status}}' gateway 2>/dev/null || echo none)
+            echo "gateway : $s"
+            if [ "$s" = "healthy" ]; then exit 0; fi
+            sleep 4
+          done
+          docker compose ps
+          exit 1
+      - name: Tests systeme (Newman)
+        if: ${{ hashFiles('docs/tests/system.postman_collection.json') != '' }}
+        run: |
+          docker run --rm --network host -v "$PWD/docs/tests:/etc/newman" postman/newman:alpine \
+            run system.postman_collection.json -e ci.postman_environment.json \
+            --reporters cli,junit --reporter-junit-export /etc/newman/newman-report.xml
+      - name: Collection absente
+        if: ${{ hashFiles('docs/tests/system.postman_collection.json') == '' }}
+        run: |
+          echo "Collection docs/tests/system.postman_collection.json absente. Membre D : l'ecrire pour activer ce test."
+      - name: Rapport junit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report
+          path: docs/tests/newman-report.xml
+          if-no-files-found: ignore
+      - name: Journaux Docker en cas d'echec
+        if: failure()
+        run: docker compose logs --tail=200
+      - name: Arreter la plateforme
+        if: always()
+        run: docker compose down -v
+
+  # Controle unique a exiger dans la protection de branche (Settings > Branches)
+  ci-ok:
+    if: always()
+    needs: [build-test, integration, docker-build, system-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Echouer si un job a echoue
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+      - run: echo "CI verte"

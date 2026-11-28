@@ -1,0 +1,13 @@
+# NIVEAU B (optionnel) : etat Terraform dans S3.
+# 1. Appliquer d'abord bootstrap/ (cree le bucket).  2. Renommer ce fichier en backend.tf.
+# 3. terraform init -migrate-state
+terraform {
+  backend "s3" {
+    bucket       = "NOM-DU-BUCKET-CREE-PAR-BOOTSTRAP"
+    key          = "university-platform/terraform.tfstate"
+    region       = "eu-west-3"
+    profile      = "univ"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

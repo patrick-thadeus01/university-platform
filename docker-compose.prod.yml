@@ -1,0 +1,196 @@
+# Production (serveur AWS) : docker compose -f docker-compose.prod.yml up -d
+# Seul le port 8080 (gateway) est publie ; les interfaces d'administration sont liees a 127.0.0.1.
+x-common-env: &common-env
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILES:-docker}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+  JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx256m}
+  LOKI_URL: http://loki:3100/loki/api/v1/push
+  TRACING_ENABLED: ${TRACING_ENABLED:-false}
+  OTLP_ENDPOINT: http://tempo:4318/v1/traces
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks: [univ-net]
+
+  redis:
+    image: redis:7
+    container_name: redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks: [univ-net]
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+    networks: [univ-net]
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+    networks: [univ-net]
+
+  student-service:
+    image: ghcr.io/${GHCR_OWNER}/univ-student-service:${IMAGE_TAG:-latest}
+    container_name: student-service
+    environment:
+      <<: *common-env
+      STUDENT_DB_URL: jdbc:postgresql://postgres:5432/student_db
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    networks: [univ-net]
+
+  enrollment-service:
+    image: ghcr.io/${GHCR_OWNER}/univ-enrollment-service:${IMAGE_TAG:-latest}
+    container_name: enrollment-service
+    environment:
+      <<: *common-env
+      ENROLLMENT_DB_URL: jdbc:postgresql://postgres:5432/enrollment_db
+      REDIS_HOST: redis
+      STUDENT_SERVICE_URL: http://student-service:8081
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+      RECONCILIATION_INTERVAL_MS: ${RECONCILIATION_INTERVAL_MS:-300000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    networks: [univ-net]
+
+  payment-service:
+    image: ghcr.io/${GHCR_OWNER}/univ-payment-service:${IMAGE_TAG:-latest}
+    container_name: payment-service
+    environment:
+      <<: *common-env
+      PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment_db
+      PAYMENT_PROVIDER_DELAY_MS: ${PAYMENT_PROVIDER_DELAY_MS:-8000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    networks: [univ-net]
+
+  notification-service:
+    image: ghcr.io/${GHCR_OWNER}/univ-notification-service:${IMAGE_TAG:-latest}
+    container_name: notification-service
+    environment:
+      <<: *common-env
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
+      MAIL_HOST: mailhog
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    networks: [univ-net]
+
+  gateway:
+    image: ghcr.io/${GHCR_OWNER}/univ-gateway:${IMAGE_TAG:-latest}
+    container_name: gateway
+    environment:
+      <<: *common-env
+      STUDENT_SERVICE_URL: http://student-service:8081
+      ENROLLMENT_SERVICE_URL: http://enrollment-service:8082
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+    ports:
+      - "8080:8080"
+    depends_on:
+      student-service:
+        condition: service_healthy
+      enrollment-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    networks: [univ-net]
+
+networks:
+  univ-net:
+
+volumes:
+  postgres_data:

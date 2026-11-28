@@ -1,0 +1,11 @@
+-- Donnees de demonstration du catalogue (6 UE).
+-- NE CONTIENT AUCUN INSERT TANT QUE L'ENTITE Course N'EST PAS ECRITE :
+-- les noms de colonnes dependent de la classe Course (voir Referentiel 1.6).
+--
+-- ACTIONS A MENER (Membre C, lundi 30 novembre) :
+--   1. Ecrire l'entite Course (code, title, level, semester, credits, fee, capacity, reserved_seats, version).
+--   2. Ajouter ici 6 INSERT, par exemple : DAP 417 Methodes avancees de developpement, AAS 411 Architecture
+--      et systemes d'exploitation, ADS 413 Structures de donnees avancees, etc. (niveau M1, frais en XAF).
+--   3. Passer spring.sql.init.mode a "always" dans application.yml, avec
+--      spring.jpa.defer-datasource-initialization=true.
+--   4. Rendre les INSERT rejouables (ON CONFLICT (code) DO NOTHING) car le service redemarre souvent.

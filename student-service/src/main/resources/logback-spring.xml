@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <springProperty scope="context" name="appName" source="spring.application.name"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [${appName}] [%X{correlationId:-}] %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Niveau 2 observabilite : actif seulement avec le profil Spring "loki" (APP_PROFILES=docker,loki) -->
+  <springProfile name="loki">
+    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+      <http>
+        <url>${LOKI_URL:-http://localhost:3100/loki/api/v1/push}</url>
+      </http>
+      <format>
+        <label>
+          <pattern>app=${appName},level=%level</pattern>
+        </label>
+        <message>
+          <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{correlationId:-}] %logger{36} - %msg</pattern>
+        </message>
+      </format>
+    </appender>
+  </springProfile>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <springProfile name="loki">
+      <appender-ref ref="LOKI"/>
+    </springProfile>
+  </root>
+</configuration>

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Execute UNE fois au premier demarrage de l'instance (Amazon Linux 2023).
+set -euxo pipefail
+
+# 1. Mise a jour et installation de Docker
+dnf update -y
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+# 2. Plugin Docker Compose (binaire officiel, version epinglee)
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -SL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# 3. Fichier d'echange de 2 Go (filet de securite memoire)
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+# 4. Dossier de deploiement (utilise par cd.yml)
+mkdir -p /opt/univ-platform
+chown ec2-user:ec2-user /opt/univ-platform

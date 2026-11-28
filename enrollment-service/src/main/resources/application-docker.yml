@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${ENROLLMENT_DB_URL:jdbc:postgresql://postgres:5432/enrollment_db}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+app:
+  clients:
+    student:
+      base-url: ${STUDENT_SERVICE_URL:http://student-service:8081}
+    payment:
+      base-url: ${PAYMENT_SERVICE_URL:http://payment-service:8083}

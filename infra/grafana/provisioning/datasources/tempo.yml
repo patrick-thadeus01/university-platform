@@ -1,0 +1,11 @@
+# Devient actif avec le profil Compose observability-plus (niveau 3, optionnel)
+apiVersion: 1
+datasources:
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki

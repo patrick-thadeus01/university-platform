@@ -1,0 +1,6 @@
+# Copier en terraform.tfvars (jamais commite) puis completer
+my_ip_cidr      = "197.0.0.1/32"            # VOTRE IP : curl https://checkip.amazonaws.com
+public_key_path = "~/.ssh/univ-platform.pub"
+# region        = "eu-west-3"
+# instance_type = "c7i-flex.large"          # verifier l'eligibilite avec la commande du README
+# subnet_index  = 0                         # essayer 1 ou 2 si "instance type not supported in AZ"
