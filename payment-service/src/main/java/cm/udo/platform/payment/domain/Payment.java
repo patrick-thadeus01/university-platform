@@ -1,6 +1,4 @@
 package cm.udo.platform.payment.domain;
-import  cm.udo.platform.payment.domain.PaymentMethod;
-import  cm.udo.platform.payment.domain.PaymentStatuts;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
