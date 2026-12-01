@@ -1,4 +1,6 @@
 package cm.udo.platform.payment.domain;
+import  cm.udo.platform.payment.domain.PaymentMethod;
+import  cm.udo.platform.payment.domain.PaymentStatuts;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -25,9 +27,6 @@ import java.util.UUID;
 @Entity @Table(name = "payments")
 public class Payment {
 
-    //Type énuméré
-    public enum PaymentStatus { PENDING, SUCCESS, FAILED }
-    public enum PaymentMethod { MOBILE_MONEY }
 
     //Clé primaire
     @Id @GeneratedValue 
@@ -45,7 +44,7 @@ public class Payment {
     private PaymentMethod method;
 
     @Enumerated(EnumType.STRING) 
-    private PaymentStatus status;
+    private PaymentStatuts status;
 
     private String providerRef;
 
@@ -85,7 +84,7 @@ public class Payment {
         return method;
     }
 
-    public PaymentStatus getStatus() {
+    public PaymentStatuts getStatus() {
         return status;
     }
 
@@ -137,7 +136,7 @@ public class Payment {
         this.method = method;
     }
 
-    public void setStatus(PaymentStatus status) {
+    public void setStatus(PaymentStatuts status) {
         this.status = status;
     }
 

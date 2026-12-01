@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import cm.udo.platform.payment.domain.Payment;
-import cm.udo.platform.payment.domain.PaymentStatus;
+import cm.udo.platform.payment.domain.PaymentStatuts;
 
 import java.time.Instant;
 import java.util.List;
@@ -36,6 +36,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     List<Payment> findByStudentId(UUID studentId);
 
-    List<Payment> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(PaymentStatus status, Instant fromm, Instant to);
+    List<Payment> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(PaymentStatuts status, Instant fromm, Instant to);
     
 }
