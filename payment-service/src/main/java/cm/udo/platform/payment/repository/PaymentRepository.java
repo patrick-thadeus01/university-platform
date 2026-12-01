@@ -1,5 +1,17 @@
 package cm.udo.platform.payment.repository;
 
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import cm.udo.platform.payment.domain.Payment;
+import cm.udo.platform.payment.domain.PaymentStatus;
+
+import java.time.Instant;
+import java.util.List;
+
+
 /*
  * ==========================================================================
  * PaymentRepository : acces aux paiements
@@ -15,3 +27,15 @@ package cm.udo.platform.payment.repository;
  */
 
 
+public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+    
+    //Tr
+    Optional<Payment> findByIdempotencyKey(String key);
+
+    Optional<Payment> findFirstByEnrollmentIdOrderByCreatedAtDesc(UUID enrollmentId);
+
+    List<Payment> findByStudentId(UUID studentId);
+
+    List<Payment> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(PaymentStatus status, Instant fromm, Instant to);
+    
+}

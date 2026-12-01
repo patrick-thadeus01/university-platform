@@ -20,13 +20,14 @@ import java.util.UUID;
  *   - La contrainte d'unicite est ce qui garantit l'absence de double debit.
  */
 
-//Type énuméré
-enum PaymentStatus { PENDING, SUCCESS, FAILED }
-enum PaymentMethod { MOBILE_MONEY }
 
 //Entité Payment
 @Entity @Table(name = "payments")
 public class Payment {
+
+    //Type énuméré
+    public enum PaymentStatus { PENDING, SUCCESS, FAILED }
+    public enum PaymentMethod { MOBILE_MONEY }
 
     //Clé primaire
     @Id @GeneratedValue 
