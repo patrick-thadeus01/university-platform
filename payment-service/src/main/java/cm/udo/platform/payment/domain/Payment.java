@@ -1,5 +1,7 @@
 package cm.udo.platform.payment.domain;
-
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 /*
  * ==========================================================================
  * Payment : paiement
@@ -19,8 +21,8 @@ package cm.udo.platform.payment.domain;
  */
 
 //Type énuméré
-public enum PaymentStatus { PENDING, SUCCESS, FAILED }
-public enum PaymentMethod { MOBILE_MONEY }
+enum PaymentStatus { PENDING, SUCCESS, FAILED }
+enum PaymentMethod { MOBILE_MONEY }
 
 //Entité Payment
 @Entity @Table(name = "payments")
@@ -57,6 +59,110 @@ public class Payment {
     private Instant createdAt;
 
     private Instant updatedAt;
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getEnrollmentId() {
+        return enrollmentId;
+    }
+
+    public UUID getStudentId() {
+        return studentId;
+    }
+
+    public long getAmount() {
+        return amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public PaymentMethod getMethod() {
+        return method;
+    }
+
+    public PaymentStatus getStatus() {
+        return status;
+    }
+
+    public String getProviderRef() {
+        return providerRef;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public String getRequestHash() {
+        return requestHash;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public void setEnrollmentId(UUID enrollmentId) {
+        this.enrollmentId = enrollmentId;
+    }
+
+    public void setStudentId(UUID studentId) {
+        this.studentId = studentId;
+    }
+
+    public void setAmount(long amount) {
+        this.amount = amount;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public void setMethod(PaymentMethod method) {
+        this.method = method;
+    }
+
+    public void setStatus(PaymentStatus status) {
+        this.status = status;
+    }
+
+    public void setProviderRef(String providerRef) {
+        this.providerRef = providerRef;
+    }
+
+    public void setFailureReason(String failureReason) {
+        this.failureReason = failureReason;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public void setRequestHash(String requestHash) {
+        this.requestHash = requestHash;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 
  // + getters/setters (ou Lombok @Getter @Setter)
 }
