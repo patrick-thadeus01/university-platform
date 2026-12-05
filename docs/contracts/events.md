@@ -1,4 +1,4 @@
-# Contrats d'evenements RabbitMQ (Referentiel v2.6)
+# Contrats d'evenements RabbitMQ (Referentiel v2.7)
 
 Exchange `university.events` (topic, durable). Messages persistants.
 Enveloppe : `{eventId, eventType, occurredAt, correlationId, payload}`.

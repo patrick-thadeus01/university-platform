@@ -1,4 +1,4 @@
-# Contrats d'API (Referentiel v2.6)
+# Contrats d'API (Referentiel v2.7)
 
 Tous les appels passent par le gateway (`http://localhost:8080`) sous `/api`.
 Les routes `/internal/**` ne sont PAS exposees par le gateway et exigent l'en-tete `X-Internal-Key`.
