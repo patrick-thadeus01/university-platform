@@ -1,5 +1,7 @@
 package cm.udo.platform.payment.web.error;
 
+import java.time.Instant;
+
 /*
  * ==========================================================================
  * ApiError : format d'erreur unique
@@ -15,3 +17,14 @@ package cm.udo.platform.payment.web.error;
  * ATTENTION (eviter les conflits et les erreurs) :
  *   - Ne jamais mettre de trace d'erreur ni d'information sensible dans message.
  */
+
+
+// Format d'erreur unique de la plateforme (guide §1.3) :
+// {timestamp, status, code, message, path}
+public record ApiError(
+        Instant timestamp,   // moment de l'erreur
+        int status,          // code HTTP : 400, 404, 409...
+        String code,         // code lisible : VALIDATION_ERROR, NOT_FOUND...
+        String message,      // explication pour le développeur
+        String path          // URL appelée
+    ) {}      

@@ -10,4 +10,4 @@ package cm.udo.platform.payment.domain;
  *   1. Declarer les 3 valeurs.
  */
 
-public enum PaymentStatuts { PENDING, SUCCESS, FAILED }
+public enum PaymentStatus { PENDING, SUCCESS, FAILED }

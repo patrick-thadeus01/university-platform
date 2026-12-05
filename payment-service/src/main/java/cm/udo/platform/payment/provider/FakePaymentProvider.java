@@ -2,7 +2,7 @@ package cm.udo.platform.payment.provider;
 
 import org.springframework.stereotype.Component;
 
-import cm.udo.platform.payment.domain.PaymentStatuts;
+import cm.udo.platform.payment.domain.PaymentStatus;
 
 /*
  * ==========================================================================
@@ -34,7 +34,7 @@ public class FakePaymentProvider implements PaymentProvider {
 
         if( phoneNumber.endsWith("0000") ) {
 
-            return new PaymentResult( PaymentStatuts.FAILED , "Paiement refusé" );
+            return new PaymentResult( PaymentStatus.FAILED , "Paiement refusé" );
         }
 
         if( phoneNumber.endsWith("9999")) {
@@ -46,15 +46,15 @@ public class FakePaymentProvider implements PaymentProvider {
             } catch (InterruptedException e) {
 
                 Thread.currentThread().interrupt();
-                return new PaymentResult(PaymentStatuts.SUCCESS, "Paiement interrompu");
+                return new PaymentResult(PaymentStatus.SUCCESS, "Paiement interrompu");
 
             }
 
-            return new PaymentResult(PaymentStatuts.SUCCESS, null);
+            return new PaymentResult(PaymentStatus.SUCCESS, null);
             
         }
 
-        return new PaymentResult(PaymentStatuts.SUCCESS, null);
+        return new PaymentResult(PaymentStatus.SUCCESS, null);
 
     }
 }

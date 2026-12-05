@@ -2,7 +2,9 @@ package cm.udo.platform.payment.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,10 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import cm.udo.platform.payment.domain.Payment;
 import cm.udo.platform.payment.domain.PaymentMethod;
-import cm.udo.platform.payment.domain.PaymentStatuts;
+import cm.udo.platform.payment.domain.PaymentStatus;
 import cm.udo.platform.payment.messaging.PaymentEventPublisher;
 import cm.udo.platform.payment.provider.PaymentProvider;
 import cm.udo.platform.payment.repository.PaymentRepository;
+import cm.udo.platform.payment.web.error.GlobalExceptionHandler.NotFoundException;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /*
@@ -113,7 +116,7 @@ public class PaymentService {
         nouveauPaiement.setMethod(demande.method()); // On copie la méthode, ici MOBILE_MONEY
         nouveauPaiement.setIdempotencyKey(cleIdempotence); // On stocke la clé pour les prochains doublons
         nouveauPaiement.setRequestHash(empreinteActuelle); // On stocke l'empreinte pour détecter les conflits
-        nouveauPaiement.setStatus(PaymentStatuts.PENDING); // On met PENDING, on n'a pas encore débité
+        nouveauPaiement.setStatus(PaymentStatus.PENDING); // On met PENDING, on n'a pas encore débité
 
         try {
 
@@ -148,14 +151,14 @@ public class PaymentService {
         );
 
         // Si le fournisseur dit SUCCESS, on met SUCCESS
-        if (resultatFournisseur.statuts() == PaymentStatuts.SUCCESS) {
+        if (resultatFournisseur.statuts() == PaymentStatus.SUCCESS) {
 
-            nouveauPaiement.setStatus(PaymentStatuts.SUCCESS);
+            nouveauPaiement.setStatus(PaymentStatus.SUCCESS);
 
         } else {
 
             // Sinon on met FAILED + la raison, ex: "solde insuffisant"
-            nouveauPaiement.setStatus(PaymentStatuts.FAILED);
+            nouveauPaiement.setStatus(PaymentStatus.FAILED);
             nouveauPaiement.setFailureReason(resultatFournisseur.failureReason());
         
         }
@@ -172,7 +175,7 @@ public class PaymentService {
         compteur.counter("payments_processed_total", "status", nouveauPaiement.getStatus().name()).increment();
 
         // Si SUCCESS, on publie "paiement terminé" pour envoyer le mail de confirmation
-        if (nouveauPaiement.getStatus() == PaymentStatuts.SUCCESS) {
+        if (nouveauPaiement.getStatus() == PaymentStatus.SUCCESS) {
             publisher.publishCompleted(nouveauPaiement, demande.email(), demande.fullName());
         } else {
             // Sinon on publie "paiement raté"
@@ -225,6 +228,54 @@ public class PaymentService {
             super(message); // On envoie le message au parent RuntimeException
 
         }
+    }
+
+
+    // Dernier paiement d'une inscription (réconciliation) : 404 s'il n'y en a pas
+    public Payment getByEnrollment(UUID enrollmentId) {
+        return repository.findFirstByEnrollmentIdOrderByCreatedAtDesc(enrollmentId)
+                .orElseThrow(() -> new NotFoundException("Aucun paiement pour cette inscription"));
+    }
+
+
+    // Un paiement par identifiant : 404 s'il n'existe pas
+    public Payment getById(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Paiement introuvable"));
+
+    }
+
+
+    // Paiements d'un étudiant
+    public List<Payment> listForStudent(UUID studentId) {
+
+        return repository.findByStudentIdOrderByCreatedAtDesc(studentId);
+
+    }
+
+
+    // Recherche filtrée : chaque filtre est facultatif
+    public List<Payment> search(PaymentStatus status, Instant from, Instant to) {
+
+        // Pas de date donnée : on prend une date très ancienne / très lointaine
+        Instant start = (from != null) ? from : Instant.EPOCH;
+        Instant end = (to != null) ? to : Instant.parse("2100-01-01T00:00:00Z");
+    
+        if (start.isAfter(end)) {
+
+            throw new IllegalArgumentException("from doit être avant to");   // -> 400
+
+        }
+
+        if (status != null) {
+
+            return repository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(status, start, end);
+
+        }
+
+        return repository.findByCreatedAtBetweenOrderByCreatedAtDesc(start, end);
+
     }
 
 }

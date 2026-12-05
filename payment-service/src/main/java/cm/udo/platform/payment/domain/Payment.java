@@ -42,7 +42,7 @@ public class Payment {
     private PaymentMethod method;
 
     @Enumerated(EnumType.STRING) 
-    private PaymentStatuts status;
+    private PaymentStatus status;
 
     private String providerRef;
 
@@ -82,7 +82,7 @@ public class Payment {
         return method;
     }
 
-    public PaymentStatuts getStatus() {
+    public PaymentStatus getStatus() {
         return status;
     }
 
@@ -134,7 +134,7 @@ public class Payment {
         this.method = method;
     }
 
-    public void setStatus(PaymentStatuts status) {
+    public void setStatus(PaymentStatus status) {
         this.status = status;
     }
 

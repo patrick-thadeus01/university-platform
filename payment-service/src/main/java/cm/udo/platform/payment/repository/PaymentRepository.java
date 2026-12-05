@@ -1,15 +1,14 @@
 package cm.udo.platform.payment.repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import cm.udo.platform.payment.domain.Payment;
-import cm.udo.platform.payment.domain.PaymentStatuts;
-
-import java.time.Instant;
-import java.util.List;
+import cm.udo.platform.payment.domain.PaymentStatus;
 
 
 /*
@@ -29,13 +28,20 @@ import java.util.List;
 
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     
-    //Tr
+    //Trier par IdempotencyKey
     Optional<Payment> findByIdempotencyKey(String key);
 
     Optional<Payment> findFirstByEnrollmentIdOrderByCreatedAtDesc(UUID enrollmentId);
 
     List<Payment> findByStudentId(UUID studentId);
 
-    List<Payment> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(PaymentStatuts status, Instant fromm, Instant to);
-    
+    // Filtre par statut + dates
+    List<Payment> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(PaymentStatus status, Instant fromm, Instant to);
+
+    // Paiements d'un étudiant, du plus récent au plus ancien
+    List<Payment> findByStudentIdOrderByCreatedAtDesc(UUID studentId);
+
+    // Filtre par dates seulement
+    List<Payment> findByCreatedAtBetweenOrderByCreatedAtDesc(Instant from, Instant to);
+  
 }
