@@ -6,7 +6,7 @@ Plateforme universitaire integree (architecture orientee services) : `gateway`, 
 **Ce depot est le projet SANS le code metier.** Il contient toute la structure, les dependances, les
 configurations, Docker, la CI/CD, l'observabilite et Terraform, ainsi que des fichiers Java qui ne contiennent
 que des **commentaires** : pour chaque fichier, le role, les actions a mener, les imports a utiliser et les
-pieges a eviter. Il applique le *Guide de realisation* (`docs/Guide_de_realisation_DAP417.pdf`, Referentiel v2.6).
+pieges a eviter. Il applique le *Guide de realisation* (`docs/Guide_de_realisation_DAP417.pdf`, Referentiel v2.7).
 
 ## 1. Ce qui a ete integre
 
@@ -113,6 +113,11 @@ protegees ; protection a configurer avec le controle unique **`ci-ok`**.
    plateforme demarre. Aucun test d'integration n'existe encore : le job `integration` passe a vide.
 8. **Ports publies** : en developpement, les ports 8081 a 8084 sont publies (Swagger direct) ; en production seul 8080 l'est.
    Les ports de gestion ne sont jamais publies.
+9. **Region Terraform par defaut : `eu-north-1` (Stockholm)** : c'est la region imposee a un compte AWS « nouvelle experience » ouvert au Cameroun
+   (compte classique : mettre `region = "eu-west-3"` dans `terraform.tfvars`). L'image Amazon Linux est maintenant cherchee avec `aws_ami`
+   (et non plus par un parametre SSM) : l'utilisateur IAM n'a besoin que de `AmazonEC2FullAccess` et `AmazonS3FullAccess`.
+10. **Terraform suppose un reseau par defaut (default VPC)** dans la region et le type `c7i-flex.large` disponible : voir les commandes de
+   verification dans le guide (Partie 7, §7.12). Si le type n'existe pas a Stockholm, utiliser un autre type x86 eligible (`t3.small`).
 
 ## 7. Ce que je n'ai pas pu verifier (a controler au premier lancement)
 
@@ -161,7 +166,7 @@ university-platform/
 │   └── terraform/                    (EC2 + groupe de securite + cle SSH ; bootstrap/ = etat S3)
 ├── docs/
 │   ├── Guide_de_realisation_DAP417.pdf
-│   ├── contracts/api.md, events.md   (contrats du Referentiel v2.6)
+│   ├── contracts/api.md, events.md   (contrats du Referentiel v2.7)
 │   ├── diagrams/README.md            (liste des .drawio a creer)
 │   └── tests/                        (environnement Newman ; collection a ecrire)
 └── .github/
