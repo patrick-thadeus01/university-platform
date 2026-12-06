@@ -15,3 +15,44 @@ package cm.udo.platform.student.web;
  *   - org.springframework.security.access.prepost.PreAuthorize
  *   - jakarta.validation.Valid
  */
+import cm.udo.platform.student.security.CurrentUser;
+import cm.udo.platform.student.service.StudentService;
+import cm.udo.platform.student.web.dto.StudentResponse;
+import cm.udo.platform.student.web.dto.UpdateStudentRequest;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/students")
+public class StudentController {
+
+    private final StudentService studentService;
+
+    public StudentController(StudentService studentService) {
+        this.studentService = studentService;
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('STUDENT')")
+    public StudentResponse getMe() {
+        return studentService.getMe(CurrentUser.studentId());
+    }
+
+    @PutMapping("/me")
+    @PreAuthorize("hasRole('STUDENT')")
+    public StudentResponse updateMe(@Valid @RequestBody UpdateStudentRequest request) {
+        return studentService.updateMe(CurrentUser.studentId(), request);
+    }
+
+    @PostMapping("/me/dossier/submit")
+    @PreAuthorize("hasRole('STUDENT')")
+    public StudentResponse submitDossier() {
+        return studentService.submitDossier(CurrentUser.studentId());
+    }
+}

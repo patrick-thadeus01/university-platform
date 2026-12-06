@@ -33,11 +33,11 @@ spring:
       use-key-prefix: true
   # TEMPORAIRE : le service demarre sans Spring Security tant que SecurityConfig n'est pas ecrit.
   # QUAND SecurityConfig EST ECRIT : SUPPRIMER ces 3 lignes d'exclusion.
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
-      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
+#  autoconfigure:
+#    exclude:
+#      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+#      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+#      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
 server:
   port: 8081
 management:

@@ -14,3 +14,14 @@ package cm.udo.platform.student.repository;
  *   - org.springframework.data.jpa.repository.JpaRepository
  *   - java.util.Optional, UUID
  */
+import cm.udo.platform.student.domain.Student;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface StudentRepository extends JpaRepository<Student, UUID> {
+
+    Optional<Student> findByUserId(UUID userId);
+    boolean existsByMatricule(String matricule);
+}

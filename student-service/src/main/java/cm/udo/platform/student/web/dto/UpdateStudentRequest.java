@@ -12,3 +12,27 @@ package cm.udo.platform.student.web.dto;
  * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
  *   - jakarta.validation.constraints.*
  */
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+
+public record UpdateStudentRequest(
+
+        @NotBlank @Size(max = 100)
+        String firstName,
+
+        @NotBlank @Size(max = 100)
+        String lastName,
+
+        @NotNull @Past
+        LocalDate dateOfBirth,
+
+        @Pattern(regexp = "^\\+?[0-9 ]{8,20}$", message = "numéro de téléphone invalide")
+        String phone
+) {
+}
