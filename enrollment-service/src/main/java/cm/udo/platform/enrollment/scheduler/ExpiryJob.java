@@ -13,3 +13,87 @@ package cm.udo.platform.enrollment.scheduler;
  * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
  *   - org.springframework.scheduling.annotation.Scheduled
  */
+import cm.udo.platform.enrollment.domain.Course;
+import cm.udo.platform.enrollment.domain.Enrollment;
+import cm.udo.platform.enrollment.domain.EnrollmentLine;
+import cm.udo.platform.enrollment.domain.EnrollmentStatus;
+import cm.udo.platform.enrollment.messaging.EnrollmentEventPublisher;
+import cm.udo.platform.enrollment.repository.CourseRepository;
+import cm.udo.platform.enrollment.repository.EnrollmentRepository;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+public class ExpiryJob {
+
+    private static final Logger log = LoggerFactory.getLogger(ExpiryJob.class);
+    private static final Duration EXPIRY_WINDOW = Duration.ofHours(48);
+
+    private final EnrollmentRepository enrollmentRepository;
+    private final CourseRepository courseRepository;
+    private final EnrollmentEventPublisher eventPublisher;
+
+    public ExpiryJob(
+            EnrollmentRepository enrollmentRepository,
+            CourseRepository courseRepository,
+            EnrollmentEventPublisher eventPublisher
+    ) {
+        this.enrollmentRepository = enrollmentRepository;
+        this.courseRepository = courseRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional
+    @Scheduled(fixedDelayString = "${app.expiry.poll-interval-ms:600000}")
+    public void expireUnpaidEnrollments() {
+        Instant cutoff = Instant.now().minus(EXPIRY_WINDOW);
+        List<Enrollment> expiredEnrollments =
+                enrollmentRepository.findByStatusAndCreatedAtBefore(EnrollmentStatus.PENDING_PAYMENT, cutoff);
+
+        if (expiredEnrollments.isEmpty()) {
+            return;
+        }
+
+        int rejectedCount = 0;
+        for (Enrollment enrollment : expiredEnrollments) {
+            if (enrollment.getStatus() != EnrollmentStatus.PENDING_PAYMENT) {
+                continue;
+            }
+
+            releaseSeats(enrollment);
+            enrollment.setStatus(EnrollmentStatus.REJECTED);
+            enrollmentRepository.save(enrollment);
+            rejectedCount++;
+
+            try {
+                eventPublisher.publishRejected(enrollment, "Délai de paiement de 48 heures dépassé");
+            } catch (RuntimeException ex) {
+                log.warn("Échec de publication enrollment.rejected pour l'inscription {}", enrollment.getId(), ex);
+            }
+        }
+
+        if (rejectedCount > 0) {
+            log.info("ExpiryJob : {} inscription(s) expirée(s) rejetée(s) (seuil : {})", rejectedCount, cutoff);
+        }
+    }
+
+    private void releaseSeats(Enrollment enrollment) {
+        if (enrollment.getLines() == null) {
+            return;
+        }
+        for (EnrollmentLine line : enrollment.getLines()) {
+            Course course = line.getCourse();
+            if (course != null) {
+                int currentReserved = course.getReservedSeats() != null ? course.getReservedSeats() : 0;
+                course.setReservedSeats(Math.max(0, currentReserved - 1));
+                courseRepository.save(course);
+            }
+        }
+    }
+}
