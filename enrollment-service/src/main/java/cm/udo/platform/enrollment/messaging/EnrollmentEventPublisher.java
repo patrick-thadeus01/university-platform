@@ -15,3 +15,83 @@ package cm.udo.platform.enrollment.messaging;
  *   - org.springframework.amqp.rabbit.core.RabbitTemplate
  *   - org.springframework.stereotype.Component
  */
+import cm.udo.platform.enrollment.config.RabbitConfig;
+import cm.udo.platform.enrollment.domain.Enrollment;
+import cm.udo.platform.enrollment.security.CorrelationIdFilter;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class EnrollmentEventPublisher {
+
+    public static final String ROUTING_KEY_CONFIRMED = "enrollment.confirmed";
+    public static final String ROUTING_KEY_REJECTED = "enrollment.rejected";
+
+    private final RabbitTemplate rabbitTemplate;
+
+    public EnrollmentEventPublisher(RabbitTemplate rabbitTemplate) {
+        this.rabbitTemplate = rabbitTemplate;
+    }
+
+    public void publishConfirmed(Enrollment enrollment, Long amount) {
+        EnrollmentEventPayload payload = new EnrollmentEventPayload(
+                enrollment.getStudentId(),
+                enrollment.getStudentEmail(),
+                enrollment.getStudentFullName(),
+                enrollment.getId(),
+                enrollment.getAcademicYear(),
+                enrollment.getLevel(),
+                amount,
+                null
+        );
+        publish(ROUTING_KEY_CONFIRMED, "ENROLLMENT_CONFIRMED", payload);
+    }
+
+    public void publishRejected(Enrollment enrollment, String reason) {
+        EnrollmentEventPayload payload = new EnrollmentEventPayload(
+                enrollment.getStudentId(),
+                enrollment.getStudentEmail(),
+                enrollment.getStudentFullName(),
+                enrollment.getId(),
+                enrollment.getAcademicYear(),
+                enrollment.getLevel(),
+                null,
+                reason
+        );
+        publish(ROUTING_KEY_REJECTED, "ENROLLMENT_REJECTED", payload);
+    }
+
+    private void publish(String routingKey, String eventType, EnrollmentEventPayload payload) {
+        EventEnvelope<EnrollmentEventPayload> envelope = new EventEnvelope<>(
+                UUID.randomUUID(),
+                eventType,
+                Instant.now(),
+                CorrelationIdFilter.currentCorrelationId(),
+                payload
+        );
+        rabbitTemplate.convertAndSend(RabbitConfig.EVENTS_EXCHANGE, routingKey, envelope);
+    }
+
+    public record EventEnvelope<T>(
+            UUID eventId,
+            String eventType,
+            Instant occurredAt,
+            String correlationId,
+            T payload
+    ) {
+    }
+
+    public record EnrollmentEventPayload(
+            UUID studentId,
+            String email,
+            String fullName,
+            UUID enrollmentId,
+            String academicYear,
+            String level,
+            Long amount,
+            String reason
+    ) {
+    }
+}
