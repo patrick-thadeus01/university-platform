@@ -3,28 +3,27 @@ spring:
     name: gateway
   cloud:
     gateway:
-      server:
-        webflux:
-          routes:
-            - id: student-service
-              uri: ${STUDENT_SERVICE_URL:http://localhost:8081}
-              predicates:
-                - Path=/api/auth/**,/api/students/**
-            - id: enrollment-service
-              uri: ${ENROLLMENT_SERVICE_URL:http://localhost:8082}
-              predicates:
-                - Path=/api/courses/**,/api/enrollments/**,/api/results/**
-            - id: payment-service
-              uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
-              predicates:
-                - Path=/api/payments/**
-            - id: notification-service
-              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
-              predicates:
-                - Path=/api/notifications/**
-            # AUCUNE route /internal/** : le gateway repond 404 (Referentiel 1.3)
+      routes:
+        - id: student-service
+          uri: ${STUDENT_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**,/api/students/**
+        - id: enrollment-service
+          uri: ${ENROLLMENT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/courses/**,/api/enrollments/**,/api/results/**
+        - id: payment-service
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/payments/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/notifications/**
+
 server:
   port: 8080
+
 management:
   server:
     port: 9080
@@ -38,16 +37,8 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
-  tracing:
-    enabled: ${TRACING_ENABLED:false}
-    sampling:
-      probability: 1.0
-  otlp:
-    tracing:
-      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
 app:
   jwt:
     secret: ${JWT_SECRET:change-me-at-least-32-characters-long-0123456789}
-  public-paths:
-    - /api/auth/**
-    - /actuator/health
+  public-paths: /api/auth/**,/actuator/health

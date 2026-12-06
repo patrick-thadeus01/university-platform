@@ -77,7 +77,7 @@ services:
       STUDENT_DB_URL: jdbc:postgresql://postgres:5432/student_db
       REDIS_HOST: redis
     ports:
-      - "8081:8081"
+      - "8085:8081"
     depends_on:
       postgres:
         condition: service_healthy
