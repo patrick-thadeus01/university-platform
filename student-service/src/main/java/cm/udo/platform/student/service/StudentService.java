@@ -17,18 +17,19 @@ package cm.udo.platform.student.service;
  *   - org.springframework.stereotype.Service
  *   - org.springframework.transaction.annotation.Transactional
  */
-import cm.udo.platform.student.web.dto.DossierStatusRequest;
-import cm.udo.platform.student.web.error.BadRequestException;
 
 import cm.udo.platform.student.domain.DossierStatus;
 import cm.udo.platform.student.domain.Student;
 import cm.udo.platform.student.repository.StudentRepository;
+import cm.udo.platform.student.web.dto.DossierStatusRequest;
+import cm.udo.platform.student.web.dto.EligibilityResponse;
 import cm.udo.platform.student.web.dto.StudentResponse;
 import cm.udo.platform.student.web.dto.UpdateStudentRequest;
+import cm.udo.platform.student.web.error.BadRequestException;
 import cm.udo.platform.student.web.error.ConflictException;
 import cm.udo.platform.student.web.error.NotFoundException;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,19 +41,31 @@ public class StudentService {
     public static final String CACHE = "students";
 
     private final StudentRepository studentRepository;
+    private final StudentReader studentReader;
 
-    public StudentService(StudentRepository studentRepository) {
+    public StudentService(StudentRepository studentRepository, StudentReader studentReader) {
         this.studentRepository = studentRepository;
+        this.studentReader = studentReader;
     }
 
-    /** Lecture du dossier de l'étudiant connecté (mise en cache 10 min). */
-    @Cacheable(cacheNames = CACHE, key = "#studentId.toString()")
-    @Transactional(readOnly = true)
+    /** Dossier de l'étudiant connecté : l'identifiant vient du jeton, jamais de l'URL. */
     public StudentResponse getMe(UUID studentId) {
-        return StudentResponse.from(findStudent(studentId));
+        return studentReader.read(studentId);
     }
 
-    /** Modification des 4 champs autorisés. Le cache est vidé. */
+    /**
+     * Lecture d'un dossier par identifiant.
+     * Règle : personnel (REGISTRAR, ADMIN) OU propriétaire du dossier.
+     * Le 403 est levé AVANT toute recherche : le 404 ne vient qu'ensuite.
+     */
+    public StudentResponse getById(UUID id, boolean staff, UUID callerStudentId) {
+        boolean owner = callerStudentId != null && callerStudentId.equals(id);
+        if (!staff && !owner) {
+            throw new AccessDeniedException("Accès refusé");
+        }
+        return studentReader.read(id);
+    }
+
     @CacheEvict(cacheNames = CACHE, key = "#studentId.toString()")
     @Transactional
     public StudentResponse updateMe(UUID studentId, UpdateStudentRequest request) {
@@ -64,7 +77,6 @@ public class StudentService {
         return StudentResponse.from(studentRepository.save(student));
     }
 
-    /** INCOMPLETE -> SUBMITTED, sinon 409. Le cache est vidé. */
     @CacheEvict(cacheNames = CACHE, key = "#studentId.toString()")
     @Transactional
     public StudentResponse submitDossier(UUID studentId) {
@@ -78,11 +90,6 @@ public class StudentService {
         return StudentResponse.from(studentRepository.save(student));
     }
 
-    private Student findStudent(UUID studentId) {
-        return studentRepository.findById(studentId)
-                .orElseThrow(() -> new NotFoundException("Dossier étudiant introuvable"));
-    }
-    /** Décision de l'agent de scolarité : VALIDATED ou REJECTED. Le cache de l'étudiant est vidé. */
     @CacheEvict(cacheNames = CACHE, key = "#id.toString()")
     @Transactional
     public StudentResponse setStatus(UUID id, DossierStatusRequest request) {
@@ -94,5 +101,20 @@ public class StudentService {
         student.setDossierStatus(request.status());
         student.setDossierComment(request.comment());
         return StudentResponse.from(studentRepository.save(student));
+    }
+
+    /** Partie 4 : un étudiant est éligible si son dossier est VALIDATED. */
+    @Transactional(readOnly = true)
+    public EligibilityResponse eligibility(UUID id) {
+        Student student = findStudent(id);
+        return new EligibilityResponse(
+                student.getId(),
+                student.getDossierStatus(),
+                student.getDossierStatus() == DossierStatus.VALIDATED);
+    }
+
+    private Student findStudent(UUID id) {
+        return studentRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Dossier étudiant introuvable"));
     }
 }

@@ -21,6 +21,7 @@ package cm.udo.platform.student.web.error;
  * ATTENTION (eviter les conflits et les erreurs) :
  *   - Le 404 ne doit etre renvoye qu'APRES le controle des droits.
  */
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -34,6 +35,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import static jdk.internal.classfile.impl.DirectCodeBuilder.build;
+
+// 400 : paramètre d'URL qui n'a pas le bon format (ex. un identifiant qui n'est pas un UUID)
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -108,5 +113,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleBadRequest(BadRequestException ex,
                                                      HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage(), request);
+    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex,
+                                                       HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Paramètre '" + ex.getName() + "' invalide", request);
     }
 }

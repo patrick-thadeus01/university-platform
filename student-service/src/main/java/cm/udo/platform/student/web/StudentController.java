@@ -22,7 +22,14 @@ import cm.udo.platform.student.web.dto.StudentResponse;
 import cm.udo.platform.student.web.dto.UpdateStudentRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
@@ -53,6 +60,14 @@ public class StudentController {
     public StudentResponse submitDossier() {
         return studentService.submitDossier(CurrentUser.studentId());
     }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('STUDENT','REGISTRAR','ADMIN')")
+    public StudentResponse getById(@PathVariable UUID id) {
+        boolean staff = CurrentUser.hasAnyRole("REGISTRAR", "ADMIN");
+        return studentService.getById(id, staff, CurrentUser.studentIdOrNull());
+    }
+
     @PatchMapping("/{id}/dossier-status")
     @PreAuthorize("hasRole('REGISTRAR')")
     public StudentResponse setDossierStatus(@PathVariable UUID id,
