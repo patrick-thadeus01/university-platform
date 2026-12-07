@@ -1,6 +1,23 @@
-# Derniere image Amazon Linux 2023 (x86_64) publiee par AWS
-data "aws_ssm_parameter" "al2023" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+# Derniere image Amazon Linux 2023 (x86_64) publiee par AWS.
+# Lue via EC2 (DescribeImages) : aucun droit supplementaire (SSM) n'est necessaire.
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
 }
 
 resource "aws_key_pair" "deployer" {
@@ -9,7 +26,7 @@ resource "aws_key_pair" "deployer" {
 }
 
 resource "aws_instance" "platform" {
-  ami                         = data.aws_ssm_parameter.al2023.value
+  ami                         = data.aws_ami.al2023.id
   instance_type               = var.instance_type
   subnet_id                   = data.aws_subnets.default.ids[var.subnet_index]
   vpc_security_group_ids      = [aws_security_group.platform.id]

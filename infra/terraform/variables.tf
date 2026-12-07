@@ -1,7 +1,7 @@
 variable "region" {
-  description = "Region AWS (Paris : latence acceptable depuis Douala)"
+  description = "Region de votre projet AWS. Compte nouvelle experience ouvert au Cameroun : eu-north-1 (Stockholm), imposee. Compte classique : eu-west-3 (Paris) possible."
   type        = string
-  default     = "eu-west-3"
+  default     = "eu-north-1"
 }
 
 variable "aws_profile" {
