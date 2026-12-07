@@ -1,21 +1,22 @@
 package cm.udo.platform.enrollment.web;
 
 /*
- * ==========================================================================
- * CourseController : catalogue
- * ==========================================================================
- * ROLE : GET /api/courses.
+- ==========================================================================
+- CourseController : catalogue
+- ==========================================================================
+- ROLE : GET /api/courses.
  *
- * ACTIONS A MENER :
- *   1. @PreAuthorize STUDENT ou REGISTRAR ; renvoyer la liste (200).
+- ACTIONS A MENER :
+-   1. @PreAuthorize STUDENT ou REGISTRAR ; renvoyer la liste (200).
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.web.bind.annotation.*
- *   - org.springframework.security.access.prepost.PreAuthorize
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.web.bind.annotation.*
+-   - org.springframework.security.access.prepost.PreAuthorize
  */
 import cm.udo.platform.enrollment.domain.Course;
 import cm.udo.platform.enrollment.repository.CourseRepository;
 import cm.udo.platform.enrollment.web.dto.CourseResponse;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,7 +43,7 @@ public class CourseController {
     ) {
         List<Course> courses = courseRepository.findAll().stream()
                 .filter(course -> academicYear == null || academicYear.isBlank()
-                        || academicYear.equalsIgnoreCase(course.getAcademicYear()))
+                        || academicYear.equalsIgnoreCase(course.getSemester()))
                 .filter(course -> level == null || level.isBlank()
                         || level.equalsIgnoreCase(course.getLevel()))
                 .toList();
@@ -59,12 +60,12 @@ public class CourseController {
                 course.getId(),
                 course.getCode(),
                 course.getTitle(),
-                course.getAcademicYear(),
+                course.getSemester(),
                 course.getLevel(),
                 course.getCredits(),
                 course.getCapacity(),
                 course.getReservedSeats(),
-                course.getFeeAmount()
+                BigDecimal.valueOf(course.getFee())
         );
     }
 }

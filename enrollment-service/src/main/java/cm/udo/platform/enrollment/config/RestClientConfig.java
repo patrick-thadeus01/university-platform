@@ -21,7 +21,7 @@ package cm.udo.platform.enrollment.config;
  * ATTENTION (eviter les conflits et les erreurs) :
  *   - Time-out obligatoire : sans lui un service lent bloque tous les appels.
  */
-import cm.udo.platform.enrollment.security.CorrelationIdFilter;
+import cm.udo.platform.enrollment.config.CorrelationIdFilter;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;

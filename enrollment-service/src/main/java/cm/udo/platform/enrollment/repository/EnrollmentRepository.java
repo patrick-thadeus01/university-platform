@@ -1,21 +1,21 @@
 package cm.udo.platform.enrollment.repository;
 
 /*
- * ==========================================================================
- * EnrollmentRepository : acces aux donnees
- * ==========================================================================
- * ROLE : Depot JPA.
+- ==========================================================================
+- EnrollmentRepository : acces aux donnees
+- ==========================================================================
+- ROLE : Depot JPA.
  *
- * ACTIONS A MENER :
- *   1. Etendre JpaRepository<Enrollment, UUID>.
- *   2. Methodes : par studentId ; doublon (studentId + academicYear + statut actif) ; PAYMENT_UNCERTAIN plus anciennes qu'une date ; PENDING_PAYMENT expirees.
+- ACTIONS A MENER :
+-   1. Etendre JpaRepository<Enrollment, UUID>.
+-   2. Methodes : par studentId ; doublon (studentId + academicYear + statut actif) ; PAYMENT_UNCERTAIN plus anciennes qu'une date ; PENDING_PAYMENT expirees.
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.data.jpa.repository.JpaRepository, Query
- *   - java.util.UUID
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.data.jpa.repository.JpaRepository, Query
+-   - java.util.UUID
  */
-import com.university.enrollment.domain.Enrollment;
-import com.university.enrollment.domain.EnrollmentStatus;
+import cm.udo.platform.enrollment.domain.Enrollment;
+import cm.udo.platform.enrollment.domain.EnrollmentStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -36,14 +36,14 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
 
     @Query("""
             SELECT e FROM Enrollment e
-            WHERE e.status = com.university.enrollment.domain.EnrollmentStatus.PAYMENT_UNCERTAIN
-              AND e.updatedAt < :cutoff
+            WHERE e.status = cm.udo.platform.enrollment.domain.EnrollmentStatus.PAYMENT_UNCERTAIN
+              AND e.createdAt < :cutoff
             """)
     List<Enrollment> findUncertainOlderThan(@Param("cutoff") Instant cutoff);
 
     @Query("""
             SELECT e FROM Enrollment e
-            WHERE e.status = com.university.enrollment.domain.EnrollmentStatus.PENDING_PAYMENT
+            WHERE e.status = cm.udo.platform.enrollment.domain.EnrollmentStatus.PENDING_PAYMENT
               AND e.expiresAt < :now
             """)
     List<Enrollment> findExpiredPendingPayments(@Param("now") Instant now);

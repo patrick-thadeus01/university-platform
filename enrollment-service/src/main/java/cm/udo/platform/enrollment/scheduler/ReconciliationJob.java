@@ -1,29 +1,28 @@
 package cm.udo.platform.enrollment.scheduler;
 
 /*
- * ==========================================================================
- * ReconciliationJob : reconciliation des paiements incertains
- * Responsable : Patrick
- * ==========================================================================
- * ROLE : Corriger les inscriptions bloquees en PAYMENT_UNCERTAIN.
+- ==========================================================================
+- ReconciliationJob : reconciliation des paiements incertains
+- Responsable : Patrick
+- ==========================================================================
+- ROLE : Corriger les inscriptions bloquees en PAYMENT_UNCERTAIN.
  *
- * ACTIONS A MENER :
- *   1. @Scheduled toutes les app.reconciliation.interval-ms (300000 par defaut, 20000 en CI).
- *   2. Selectionner les PAYMENT_UNCERTAIN de plus de app.reconciliation.min-age-seconds (120 s).
- *   3. GET /internal/payments/by-enrollment/{id} : SUCCESS donne CONFIRMED ; FAILED ou 404 donne PENDING_PAYMENT ; PENDING : attendre.
- *   4. Compter enrollment_reconciliation_resolved_total (result = confirmed, reopened, still_pending).
+- ACTIONS A MENER :
+-   1. @Scheduled toutes les app.reconciliation.interval-ms (300000 par defaut, 20000 en CI).
+-   2. Selectionner les PAYMENT_UNCERTAIN de plus de app.reconciliation.min-age-seconds (120 s).
+-   3. GET /internal/payments/by-enrollment/{id} : SUCCESS donne CONFIRMED ; FAILED ou 404 donne PENDING_PAYMENT ; PENDING : attendre.
+-   4. Compter enrollment_reconciliation_resolved_total (result = confirmed, reopened, still_pending).
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.scheduling.annotation.Scheduled
- *   - org.springframework.stereotype.Component
- *   - io.micrometer.core.instrument.MeterRegistry
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.scheduling.annotation.Scheduled
+-   - org.springframework.stereotype.Component
+-   - io.micrometer.core.instrument.MeterRegistry
  */
-import cm.udo.platform.enrollment.config.RabbitConfig;
+import cm.udo.platform.enrollment.config.CorrelationIdFilter;
 import cm.udo.platform.enrollment.domain.Enrollment;
 import cm.udo.platform.enrollment.domain.EnrollmentStatus;
 import cm.udo.platform.enrollment.messaging.EnrollmentEventPublisher;
 import cm.udo.platform.enrollment.repository.EnrollmentRepository;
-import cm.udo.platform.enrollment.security.CorrelationIdFilter;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
@@ -79,10 +78,7 @@ public class ReconciliationJob {
     @Scheduled(fixedDelayString = "${app.reconciliation.interval-ms:300000}")
     public void reconcileUncertainPayments() {
         Instant cutoff = Instant.now().minus(Duration.ofSeconds(minAgeSeconds));
-        List<Enrollment> candidates = enrollmentRepository.findByStatusAndUpdatedAtBefore(
-                EnrollmentStatus.PAYMENT_UNCERTAIN,
-                cutoff
-        );
+        List<Enrollment> candidates = enrollmentRepository.findUncertainOlderThan(cutoff);
 
         if (candidates.isEmpty()) {
             return;

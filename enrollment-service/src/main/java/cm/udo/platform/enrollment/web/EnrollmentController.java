@@ -1,26 +1,33 @@
 package cm.udo.platform.enrollment.web;
 
 /*
- * ==========================================================================
- * EnrollmentController : inscriptions
- * ==========================================================================
- * ROLE : POST /api/enrollments, GET me et {id}, POST {id}/pay, DELETE {id}.
+- ==========================================================================
+- EnrollmentController : inscriptions
+- ==========================================================================
+- ROLE : POST /api/enrollments, GET me et {id}, POST {id}/pay, DELETE {id}.
  *
- * ACTIONS A MENER :
- *   1. Codes selon le Referentiel 1.4 : 201/400/403/409 (creation) ; 200/202/402/403/404/409 (pay) ; 204/409 (annulation).
- *   2. Deleguer a EnrollmentService et PaymentOrchestrationService.
+- ACTIONS A MENER :
+-   1. Codes selon le Referentiel 1.4 : 201/400/403/409 (creation) ; 200/202/402/403/404/409 (pay) ; 204/409 (annulation).
+-   2. Deleguer a EnrollmentService et PaymentOrchestrationService.
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.web.bind.annotation.*
- *   - org.springframework.security.access.prepost.PreAuthorize
- *   - jakarta.validation.Valid
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.web.bind.annotation.*
+-   - org.springframework.security.access.prepost.PreAuthorize
+-   - jakarta.validation.Valid
  */
+import cm.udo.platform.enrollment.domain.Enrollment;
+import cm.udo.platform.enrollment.domain.EnrollmentStatus;
+import cm.udo.platform.enrollment.security.JwtService.JwtClaims;
 import cm.udo.platform.enrollment.service.EnrollmentService;
 import cm.udo.platform.enrollment.service.PaymentOrchestrationService;
+import cm.udo.platform.enrollment.service.PaymentOrchestrationService.PayResult;
 import cm.udo.platform.enrollment.web.dto.CreateEnrollmentRequest;
 import cm.udo.platform.enrollment.web.dto.EnrollmentResponse;
 import cm.udo.platform.enrollment.web.dto.PayRequest;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.UnauthorizedException;
 import jakarta.validation.Valid;
+
+import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -57,15 +64,25 @@ public class EnrollmentController {
             @Valid @RequestBody CreateEnrollmentRequest request,
             Authentication authentication
     ) {
-        EnrollmentResponse created = enrollmentService.createEnrollment(request, authentication);
-        URI location = URI.create("/api/enrollments/" + created.enrollmentId());
-        return ResponseEntity.created(location).body(created);
+        UUID studentId = extractStudentId(authentication);
+        Enrollment created = enrollmentService.create(
+                studentId,
+                request.academicYear(),
+                request.level(),
+                request.courseIds()
+        );
+        EnrollmentResponse body = toResponse(created);
+        URI location = URI.create("/api/enrollments/" + created.getId());
+        return ResponseEntity.created(location).body(body);
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<List<EnrollmentResponse>> getMyEnrollments(Authentication authentication) {
-        List<EnrollmentResponse> enrollments = enrollmentService.getMyEnrollments(authentication);
+        UUID studentId = extractStudentId(authentication);
+        List<EnrollmentResponse> enrollments = enrollmentService.listByStudent(studentId).stream()
+                .map(this::toResponse)
+                .toList();
         return ResponseEntity.ok(enrollments);
     }
 
@@ -75,23 +92,25 @@ public class EnrollmentController {
             @PathVariable UUID id,
             Authentication authentication
     ) {
-        EnrollmentResponse enrollment = enrollmentService.getEnrollmentById(id, authentication);
-        return ResponseEntity.ok(enrollment);
+        UUID requesterStudentId = extractStudentId(authentication);
+        Enrollment enrollment = enrollmentService.getById(id, requesterStudentId);
+        return ResponseEntity.ok(toResponse(enrollment));
     }
 
     @PostMapping("/{id}/pay")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<EnrollmentResponse> payEnrollment(
             @PathVariable UUID id,
-            @Valid @RequestBody PayRequest request,
+            @RequestBody(required = false) PayRequest request,
             Authentication authentication
     ) {
-        EnrollmentResponse result = paymentOrchestrationService.pay(id, request, authentication);
-        HttpStatus status = switch (result.status()) {
-            case PAYMENT_UNCERTAIN -> HttpStatus.ACCEPTED;
-            default -> HttpStatus.OK;
-        };
-        return ResponseEntity.status(status).body(result);
+        UUID requesterStudentId = extractStudentId(authentication);
+        PayResult result = paymentOrchestrationService.pay(id, requesterStudentId);
+        Enrollment enrollment = result.enrollment();
+        HttpStatus status = (enrollment.getStatus() == EnrollmentStatus.PAYMENT_UNCERTAIN)
+                ? HttpStatus.ACCEPTED
+                : HttpStatus.OK;
+        return ResponseEntity.status(status).body(toResponse(enrollment));
     }
 
     @DeleteMapping("/{id}")
@@ -100,7 +119,32 @@ public class EnrollmentController {
             @PathVariable UUID id,
             Authentication authentication
     ) {
-        enrollmentService.cancelEnrollment(id, authentication);
+        UUID requesterStudentId = extractStudentId(authentication);
+        enrollmentService.cancel(id, requesterStudentId);
         return ResponseEntity.noContent().build();
+    }
+
+    private UUID extractStudentId(Authentication authentication) {
+        if (authentication == null) {
+            throw new UnauthorizedException("Authentification requise");
+        }
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof JwtClaims claims && claims.studentId() != null) {
+            return claims.studentId();
+        }
+        try {
+            return UUID.fromString(authentication.getName());
+        } catch (IllegalArgumentException ex) {
+            throw new UnauthorizedException("Identifiant étudiant invalide dans le jeton");
+        }
+    }
+
+    private EnrollmentResponse toResponse(Enrollment enrollment) {
+        return new EnrollmentResponse(
+                enrollment.getId(),
+                enrollment.getStatus(),
+                BigDecimal.valueOf(enrollment.getTotalAmount()),
+                enrollment.getPaymentAttempts()
+        );
     }
 }

@@ -1,22 +1,22 @@
 package cm.udo.platform.enrollment.service;
 
 /*
- * ==========================================================================
- * ResultService : resultats (OPTIONNEL)
- * ==========================================================================
- * ROLE : Saisie et consultation.
+- ==========================================================================
+- ResultService : resultats (OPTIONNEL)
+- ==========================================================================
+- ROLE : Saisie et consultation.
  *
- * ACTIONS A MENER :
- *   1. myResults avec @Cacheable (5 min) ; save avec @CacheEvict.
+- ACTIONS A MENER :
+-   1. myResults avec @Cacheable (5 min) ; save avec @CacheEvict.
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.cache.annotation.Cacheable, CacheEvict
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.cache.annotation.Cacheable, CacheEvict
  */
 import cm.udo.platform.enrollment.domain.Course;
 import cm.udo.platform.enrollment.domain.Result;
-import cm.udo.platform.enrollment.exception.NotFoundException;
 import cm.udo.platform.enrollment.repository.CourseRepository;
 import cm.udo.platform.enrollment.repository.ResultRepository;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.NotFoundException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.cache.annotation.CacheEvict;

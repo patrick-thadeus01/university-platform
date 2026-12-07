@@ -30,7 +30,7 @@ package cm.udo.platform.enrollment.config;
  *   - Quand ce fichier est ecrit : SUPPRIMER spring.autoconfigure.exclude (3 classes) dans application.yml, sinon la securite reste inactive.
  *   - Le role seul ne suffit pas : le controle du proprietaire (studentId) se fait aussi dans la couche service.
  */
-import cm.udo.platform.enrollment.security.CorrelationIdFilter;
+import cm.udo.platform.enrollment.config.CorrelationIdFilter;
 import cm.udo.platform.enrollment.security.InternalApiKeyFilter;
 import cm.udo.platform.enrollment.security.JwtAuthFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;

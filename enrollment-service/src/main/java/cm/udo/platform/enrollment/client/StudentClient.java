@@ -1,22 +1,22 @@
 package cm.udo.platform.enrollment.client;
 
 /*
- * ==========================================================================
- * StudentClient : appel a student-service
- * Responsable : Membre C
- * ==========================================================================
- * ROLE : GET /internal/students/{id}/eligibility.
+- ==========================================================================
+- StudentClient : appel a student-service
+- Responsable : Membre C
+- ==========================================================================
+- ROLE : GET /internal/students/{id}/eligibility.
  *
- * ACTIONS A MENER :
- *   1. Appeler avec la cle interne ; reponse {studentId, dossierStatus, eligible}.
- *   2. Time-out 2 s / 3 s ; erreur reseau : 503 ou refus de l'inscription (ne pas creer d'inscription sans verification).
+- ACTIONS A MENER :
+-   1. Appeler avec la cle interne ; reponse {studentId, dossierStatus, eligible}.
+-   2. Time-out 2 s / 3 s ; erreur reseau : 503 ou refus de l'inscription (ne pas creer d'inscription sans verification).
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.web.client.RestClient
- *   - org.springframework.web.service.annotation.HttpExchange, GetExchange
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.web.client.RestClient
+-   - org.springframework.web.service.annotation.HttpExchange, GetExchange
  */
-import cm.udo.platform.enrollment.exception.ForbiddenException;
-import cm.udo.platform.enrollment.exception.ServiceUnavailableException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.ForbiddenException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.ServiceUnavailableException;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;

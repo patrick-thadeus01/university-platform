@@ -1,27 +1,28 @@
 package cm.udo.platform.enrollment.web.error;
 
 /*
- * ==========================================================================
- * GlobalExceptionHandler : traduction des exceptions en reponses HTTP
- * ==========================================================================
- * ROLE : Centraliser la gestion des erreurs.
+- ==========================================================================
+- GlobalExceptionHandler : traduction des exceptions en reponses HTTP
+- ==========================================================================
+- ROLE : Centraliser la gestion des erreurs.
  *
- * ACTIONS A MENER :
- *   1. 400 VALIDATION_ERROR : MethodArgumentNotValidException (liste des champs fautifs dans message).
- *   2. 401 : jeton absent ou invalide. 403 FORBIDDEN : AccessDeniedException ou controle du proprietaire.
- *   3. 404 NOT_FOUND et 409 : exceptions metier du service (NotFoundException, ConflictException a creer dans web/error).
- *   4. 500 : toute autre exception ; journaliser avec le correlationId, repondre sans detail.
+- ACTIONS A MENER :
+-   1. 400 VALIDATION_ERROR : MethodArgumentNotValidException (liste des champs fautifs dans message).
+-   2. 401 : jeton absent ou invalide. 403 FORBIDDEN : AccessDeniedException ou controle du proprietaire.
+-   3. 404 NOT_FOUND et 409 : exceptions metier du service (NotFoundException, ConflictException a creer dans web/error).
+-   4. 500 : toute autre exception ; journaliser avec le correlationId, repondre sans detail.
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.web.bind.annotation.RestControllerAdvice, ExceptionHandler
- *   - org.springframework.web.bind.MethodArgumentNotValidException
- *   - org.springframework.http.ResponseEntity, HttpStatus
- *   - org.springframework.security.access.AccessDeniedException
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.web.bind.annotation.RestControllerAdvice, ExceptionHandler
+-   - org.springframework.web.bind.MethodArgumentNotValidException
+-   - org.springframework.http.ResponseEntity, HttpStatus
+-   - org.springframework.security.access.AccessDeniedException
  *
- * ATTENTION (eviter les conflits et les erreurs) :
- *   - Le 404 ne doit etre renvoye qu'APRES le controle des droits.
+- ATTENTION (eviter les conflits et les erreurs) :
+-   - Le 404 ne doit etre renvoye qu'APRES le controle des droits.
  */
-import cm.udo.platform.enrollment.security.CorrelationIdFilter;
+import cm.udo.platform.enrollment.config.CorrelationIdFilter;
+import cm.udo.platform.enrollment.domain.Enrollment;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -40,6 +41,16 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    public static class UnauthorizedException extends RuntimeException {
+        public UnauthorizedException(String message) {
+            super(message);
+        }
+
+        public UnauthorizedException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     public static class NotFoundException extends RuntimeException {
         public NotFoundException(String message) {
             super(message);
@@ -55,6 +66,29 @@ public class GlobalExceptionHandler {
     public static class ForbiddenException extends RuntimeException {
         public ForbiddenException(String message) {
             super(message);
+        }
+    }
+
+    public static class PaymentFailedException extends RuntimeException {
+        private final Enrollment enrollment;
+
+        public PaymentFailedException(Enrollment enrollment, String message) {
+            super(message);
+            this.enrollment = enrollment;
+        }
+
+        public Enrollment getEnrollment() {
+            return enrollment;
+        }
+    }
+
+    public static class ServiceUnavailableException extends RuntimeException {
+        public ServiceUnavailableException(String message) {
+            super(message);
+        }
+
+        public ServiceUnavailableException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 
@@ -77,15 +111,34 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message, request);
     }
 
-    @ExceptionHandler(AuthenticationException.class)
+    @ExceptionHandler({AuthenticationException.class, UnauthorizedException.class})
     public ResponseEntity<ApiError> handleAuthentication(
-            AuthenticationException ex,
+            Exception ex,
             HttpServletRequest request
     ) {
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Authentification requise ou jeton invalide";
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 "UNAUTHORIZED",
-                "Authentification requise ou jeton invalide",
+                message,
+                request
+        );
+    }
+
+    @ExceptionHandler(PaymentFailedException.class)
+    public ResponseEntity<ApiError> handlePaymentFailed(
+            PaymentFailedException ex,
+            HttpServletRequest request
+    ) {
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "PAYMENT_FAILED";
+        return buildResponse(
+                HttpStatus.PAYMENT_REQUIRED,
+                "PAYMENT_FAILED",
+                message,
                 request
         );
     }
@@ -123,6 +176,22 @@ public class GlobalExceptionHandler {
                 ? ex.getMessage()
                 : "Conflit avec l'état actuel de la ressource";
         return buildResponse(HttpStatus.CONFLICT, "CONFLICT", message, request);
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiError> handleServiceUnavailable(
+            ServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Service externe indisponible";
+        return buildResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "SERVICE_UNAVAILABLE",
+                message,
+                request
+        );
     }
 
     @ExceptionHandler(Exception.class)

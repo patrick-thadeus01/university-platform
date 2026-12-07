@@ -22,7 +22,7 @@ package cm.udo.platform.enrollment.security;
  *   - Ne jamais ecrire le secret dans le code : uniquement app.jwt.secret.
  *   - Meme secret dans tous les services et le gateway, sinon 401 partout.
  */
-import cm.udo.platform.enrollment.exception.UnauthorizedException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.UnauthorizedException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;

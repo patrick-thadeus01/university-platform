@@ -13,8 +13,8 @@ package cm.udo.platform.enrollment.service;
  *   - org.springframework.cache.annotation.Cacheable
  *   - org.springframework.stereotype.Service
  */
-import com.university.enrollment.domain.Course;
-import com.university.enrollment.repository.CourseRepository;
+import cm.udo.platform.enrollment.domain.Course;
+import cm.udo.platform.enrollment.repository.CourseRepository;
 import java.util.List;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;

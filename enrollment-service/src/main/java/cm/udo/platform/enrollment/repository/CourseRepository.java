@@ -13,7 +13,7 @@ package cm.udo.platform.enrollment.repository;
  *   - org.springframework.data.jpa.repository.JpaRepository, Query
  *   - java.util.UUID
  */
-import com.university.enrollment.domain.Course;
+import cm.udo.platform.enrollment.domain.Course;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

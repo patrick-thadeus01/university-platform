@@ -1,40 +1,40 @@
 package cm.udo.platform.enrollment.service;
 
 /*
- * ==========================================================================
- * PaymentOrchestrationService : orchestration du paiement
- * Responsable : Patrick
- * ==========================================================================
- * ROLE : Piloter l'appel a payment-service et interpreter le resultat.
+- ==========================================================================
+- PaymentOrchestrationService : orchestration du paiement
+- Responsable : Patrick
+- ==========================================================================
+- ROLE : Piloter l'appel a payment-service et interpreter le resultat.
  *
- * ACTIONS A MENER :
- *   1. Verifier le proprietaire et le statut (409 si deja CONFIRMED).
- *   2. Generer currentPaymentKey ; la CONSERVER pendant les reprises et l'etat incertain, la RENOUVELER apres un refus definitif.
- *   3. Appeler PaymentClient.
- *   4. SUCCESS : CONFIRMED + publier enrollment.confirmed + 200.
- *   5. FAILED : paymentAttempts + 1 ; rester PENDING_PAYMENT (402 PAYMENT_FAILED) ; au 3e refus : REJECTED, liberer les places, publier enrollment.rejected.
- *   6. PENDING, time-out, erreur technique ou circuit ouvert : PAYMENT_UNCERTAIN + 202.
- *   7. Compter enrollment_pay_outcome_total (outcome = confirmed, refused, uncertain) avec Micrometer.
+- ACTIONS A MENER :
+-   1. Verifier le proprietaire et le statut (409 si deja CONFIRMED).
+-   2. Generer currentPaymentKey ; la CONSERVER pendant les reprises et l'etat incertain, la RENOUVELER apres un refus definitif.
+-   3. Appeler PaymentClient.
+-   4. SUCCESS : CONFIRMED + publier enrollment.confirmed + 200.
+-   5. FAILED : paymentAttempts + 1 ; rester PENDING_PAYMENT (402 PAYMENT_FAILED) ; au 3e refus : REJECTED, liberer les places, publier enrollment.rejected.
+-   6. PENDING, time-out, erreur technique ou circuit ouvert : PAYMENT_UNCERTAIN + 202.
+-   7. Compter enrollment_pay_outcome_total (outcome = confirmed, refused, uncertain) avec Micrometer.
  *
- * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
- *   - org.springframework.stereotype.Service
- *   - io.micrometer.core.instrument.MeterRegistry, Counter
- *   - org.springframework.transaction.annotation.Transactional
+- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
+-   - org.springframework.stereotype.Service
+-   - io.micrometer.core.instrument.MeterRegistry, Counter
+-   - org.springframework.transaction.annotation.Transactional
  *
- * ATTENTION (eviter les conflits et les erreurs) :
- *   - Pas d'en-tete Idempotency-Key cote etudiant : la cle est geree ici.
+- ATTENTION (eviter les conflits et les erreurs) :
+-   - Pas d'en-tete Idempotency-Key cote etudiant : la cle est geree ici.
  */
 import cm.udo.platform.enrollment.client.PaymentClient;
 import cm.udo.platform.enrollment.domain.Enrollment;
 import cm.udo.platform.enrollment.domain.EnrollmentLine;
 import cm.udo.platform.enrollment.domain.EnrollmentStatus;
-import cm.udo.platform.enrollment.exception.ConflictException;
-import cm.udo.platform.enrollment.exception.ForbiddenException;
-import cm.udo.platform.enrollment.exception.NotFoundException;
-import cm.udo.platform.enrollment.exception.PaymentFailedException;
 import cm.udo.platform.enrollment.messaging.EnrollmentEventPublisher;
 import cm.udo.platform.enrollment.repository.EnrollmentLineRepository;
 import cm.udo.platform.enrollment.repository.EnrollmentRepository;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.ConflictException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.ForbiddenException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.NotFoundException;
+import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.PaymentFailedException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
@@ -111,7 +111,7 @@ public class PaymentOrchestrationService {
     private PayResult handleSuccess(Enrollment enrollment) {
         enrollment.setStatus(EnrollmentStatus.CONFIRMED);
         Enrollment saved = enrollmentRepository.save(enrollment);
-        eventPublisher.publishEnrollmentConfirmed(saved);
+        eventPublisher.publishConfirmed(saved, saved.getTotalAmount());
         recordOutcome("confirmed");
         return new PayResult(saved, 200, "CONFIRMED");
     }
@@ -127,7 +127,7 @@ public class PaymentOrchestrationService {
             enrollment.setStatus(EnrollmentStatus.REJECTED);
             releaseEnrollmentSeats(enrollment.getId());
             Enrollment saved = enrollmentRepository.save(enrollment);
-            eventPublisher.publishEnrollmentRejected(saved);
+            eventPublisher.publishRejected(saved, "Paiement refusé après " + attempts + " tentatives");
             recordOutcome("refused");
             throw new PaymentFailedException(saved, "Paiement refusé après " + attempts + " tentatives");
         }
