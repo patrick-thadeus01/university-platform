@@ -17,7 +17,7 @@ package cm.udo.platform.enrollment.web;
  */
 import cm.udo.platform.enrollment.domain.Enrollment;
 import cm.udo.platform.enrollment.domain.EnrollmentStatus;
-import cm.udo.platform.enrollment.security.JwtService.JwtClaims;
+import cm.udo.platform.enrollment.security.JwtAuthFilter.JwtService.JwtClaims;
 import cm.udo.platform.enrollment.service.EnrollmentService;
 import cm.udo.platform.enrollment.service.PaymentOrchestrationService;
 import cm.udo.platform.enrollment.service.PaymentOrchestrationService.PayResult;
@@ -26,7 +26,6 @@ import cm.udo.platform.enrollment.web.dto.EnrollmentResponse;
 import cm.udo.platform.enrollment.web.dto.PayRequest;
 import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.UnauthorizedException;
 import jakarta.validation.Valid;
-
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
@@ -128,6 +127,17 @@ public class EnrollmentController {
         if (authentication == null) {
             throw new UnauthorizedException("Authentification requise");
         }
+        Object details = authentication.getDetails();
+        if (details instanceof UUID studentId) {
+            return studentId;
+        }
+        if (details instanceof String detailsStr && !detailsStr.isBlank()) {
+            try {
+                return UUID.fromString(detailsStr.trim());
+            } catch (IllegalArgumentException ignored) {
+                // fallback ci-dessous
+            }
+        }
         Object principal = authentication.getPrincipal();
         if (principal instanceof JwtClaims claims && claims.studentId() != null) {
             return claims.studentId();
@@ -135,7 +145,7 @@ public class EnrollmentController {
         try {
             return UUID.fromString(authentication.getName());
         } catch (IllegalArgumentException ex) {
-            throw new UnauthorizedException("Identifiant étudiant invalide dans le jeton");
+            throw new UnauthorizedException("Identifiant étudiant absent ou invalide dans le jeton");
         }
     }
 

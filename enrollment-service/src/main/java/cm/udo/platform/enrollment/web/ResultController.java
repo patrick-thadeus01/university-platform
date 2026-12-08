@@ -13,7 +13,7 @@ package cm.udo.platform.enrollment.web;
 -   - org.springframework.web.bind.annotation.*
  */
 import cm.udo.platform.enrollment.domain.Result;
-import cm.udo.platform.enrollment.security.JwtService.JwtClaims;
+import cm.udo.platform.enrollment.security.JwtAuthFilter.JwtService.JwtClaims;
 import cm.udo.platform.enrollment.service.ResultService;
 import cm.udo.platform.enrollment.web.error.GlobalExceptionHandler.UnauthorizedException;
 import jakarta.validation.Valid;
@@ -79,6 +79,17 @@ public class ResultController {
         if (authentication == null) {
             throw new UnauthorizedException("Authentification requise");
         }
+        Object details = authentication.getDetails();
+        if (details instanceof UUID studentId) {
+            return studentId;
+        }
+        if (details instanceof String detailsStr && !detailsStr.isBlank()) {
+            try {
+                return UUID.fromString(detailsStr.trim());
+            } catch (IllegalArgumentException ignored) {
+                // fallback ci-dessous
+            }
+        }
         Object principal = authentication.getPrincipal();
         if (principal instanceof JwtClaims claims && claims.studentId() != null) {
             return claims.studentId();
@@ -86,7 +97,7 @@ public class ResultController {
         try {
             return UUID.fromString(authentication.getName());
         } catch (IllegalArgumentException ex) {
-            throw new UnauthorizedException("Identifiant étudiant invalide dans le jeton");
+            throw new UnauthorizedException("Identifiant étudiant absent ou invalide dans le jeton");
         }
     }
 
@@ -102,7 +113,7 @@ public class ResultController {
     }
 
     public record CreateResultCommand(
-            UUID studentId,
+            @NotNull UUID studentId,
             @NotNull UUID courseId,
             @NotBlank String academicYear,
             double score
