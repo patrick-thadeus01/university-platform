@@ -3,8 +3,8 @@ spring:
     name: payment-service
   datasource:
     url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5432/payment_db}
-    username: ${POSTGRES_USER:univ}
-    password: ${POSTGRES_PASSWORD:change-me-local}
+    username: postgres
+    password: 2011
   jpa:
     open-in-view: false
     hibernate:
@@ -15,8 +15,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: 5672
-    username: ${RABBITMQ_USER:univ}
-    password: ${RABBITMQ_PASSWORD:change-me-local}
+    username: guest
+    password: guest
     publisher-confirm-type: correlated
     publisher-returns: true
   # TEMPORAIRE : le service demarre sans Spring Security tant que SecurityConfig n'est pas ecrit.
