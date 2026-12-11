@@ -17,7 +17,7 @@ variable "bucket_name" {
 
 variable "region" {
   type    = string
-  default = "eu-west-3"
+  default = "eu-north-1"
 }
 
 variable "aws_profile" {

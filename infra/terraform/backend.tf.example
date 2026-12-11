@@ -5,7 +5,7 @@ terraform {
   backend "s3" {
     bucket       = "NOM-DU-BUCKET-CREE-PAR-BOOTSTRAP"
     key          = "university-platform/terraform.tfstate"
-    region       = "eu-west-3"
+    region       = "eu-north-1"
     profile      = "univ"
     encrypt      = true
     use_lockfile = true
