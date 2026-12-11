@@ -30,7 +30,7 @@ public class Notification {
    @Id @GeneratedValue 
    UUID id;
    
-   UUID studendId;
+   UUID studentId;
 
    String email;
 
@@ -48,6 +48,25 @@ public class Notification {
 
    Instant createdAt;
 
+   // Constructeur utilisé par NotificationService : la date de création est fixée ici
+    public Notification(UUID studentId, String email, NotificationType type,
+                        String subject, String body, NotificationStatus status) {
+        this.studentId = studentId;
+        this.email = email;
+        this.type = type;
+        this.subject = subject;
+        this.body = body;
+        this.status = status;
+        this.createdAt = Instant.now();
+    }
+
+    // Marque comme lue (une seule fois : la première date de lecture est conservée)
+    public void markAsRead() {
+        if (this.readAt == null) {
+            this.readAt = Instant.now();
+        }
+    }
+
    public UUID getId() {
     return id;
    }
@@ -56,12 +75,12 @@ public class Notification {
     this.id = id;
    }
 
-   public UUID getStudendId() {
-    return studendId;
+   public UUID getStudentId() {
+    return studentId;
    }
 
-   public void setStudendId(UUID studendId) {
-    this.studendId = studendId;
+   public void setStudentId(UUID studentId) {
+    this.studentId = studentId;
    }
 
    public String getEmail() {

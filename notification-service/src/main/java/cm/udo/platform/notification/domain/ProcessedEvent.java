@@ -3,7 +3,6 @@ package cm.udo.platform.notification.domain;
 import java.time.Instant;
 import java.util.UUID;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 
 /*
@@ -22,11 +21,18 @@ import jakarta.persistence.Id;
 @Entity 
 public class ProcessedEvent {
 
-    @Id @GeneratedValue
+    @Id
     UUID eventId;
 
     Instant processedAt;
 
+    //Constructeur
+    public ProcessedEvent(UUID eventId) {
+        this.eventId = eventId;
+        this.processedAt = Instant.now();
+    }
+
+    //Getters et Setters
     public UUID getEventId() {
         return eventId;
     }
