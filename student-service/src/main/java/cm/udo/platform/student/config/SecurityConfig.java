@@ -48,6 +48,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.io.IOException;
 
@@ -57,6 +59,9 @@ import java.io.IOException;
 public class SecurityConfig {
 
     @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtService jwtService,
@@ -92,4 +97,5 @@ public class SecurityConfig {
         mapper.writeValue(response.getOutputStream(),
                 ApiError.of(status, code, message, request.getRequestURI()));
     }
+
 }

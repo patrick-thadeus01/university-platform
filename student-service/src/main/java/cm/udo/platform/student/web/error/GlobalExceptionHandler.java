@@ -36,8 +36,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import static jdk.internal.classfile.impl.DirectCodeBuilder.build;
-
 // 400 : paramètre d'URL qui n'a pas le bon format (ex. un identifiant qui n'est pas un UUID)
 
 @RestControllerAdvice

@@ -18,10 +18,10 @@ package cm.udo.platform.student.service;
  * ATTENTION (eviter les conflits et les erreurs) :
  *   - Declarer un bean PasswordEncoder (BCryptPasswordEncoder) dans SecurityConfig.
  */
-
 import cm.udo.platform.student.domain.Role;
 import cm.udo.platform.student.domain.Student;
 import cm.udo.platform.student.domain.User;
+import cm.udo.platform.student.messaging.StudentEventPublisher;
 import cm.udo.platform.student.repository.StudentRepository;
 import cm.udo.platform.student.repository.UserRepository;
 import cm.udo.platform.student.security.JwtService;
@@ -35,6 +35,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Year;
 import java.time.ZoneOffset;
@@ -50,16 +52,19 @@ public class AuthService {
     private final StudentRepository studentRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final StudentEventPublisher eventPublisher;
     private final String dummyHash;
 
     public AuthService(UserRepository userRepository,
                        StudentRepository studentRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       StudentEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.eventPublisher = eventPublisher;
         // Hachage factice, utilisé quand l'email est inconnu (voir login)
         this.dummyHash = passwordEncoder.encode("mot-de-passe-factice");
     }
@@ -89,17 +94,20 @@ public class AuthService {
                 req.dateOfBirth(),
                 req.phone()));
 
+        // Événement student.registered : envoyé seulement si la transaction est validée
+        UUID studentId = student.getId();
+        String savedEmail = user.getEmail();
+        String fullName = student.getFirstName() + " " + student.getLastName();
+        runAfterCommit(() -> eventPublisher.publishStudentRegistered(studentId, savedEmail, fullName));
+
         return new RegisterResponse(student.getId(), user.getEmail());
     }
 
     @Transactional(readOnly = true)
     public TokenResponse login(LoginRequest req) {
-        // Même normalisation qu'à l'inscription
         String email = req.email().trim().toLowerCase();
         User user = userRepository.findByEmail(email).orElse(null);
 
-        // On compare TOUJOURS un hachage, même si l'email est inconnu :
-        // le temps de réponse ne révèle pas si le compte existe.
         String hashToCheck = user != null ? user.getPasswordHash() : dummyHash;
         boolean passwordOk = passwordEncoder.matches(req.password(), hashToCheck);
 
@@ -107,13 +115,26 @@ public class AuthService {
             throw new UnauthorizedException(BAD_CREDENTIALS);
         }
 
-        // Le personnel n'a pas de profil étudiant : studentId reste null
         UUID studentId = studentRepository.findByUserId(user.getId())
                 .map(Student::getId)
                 .orElse(null);
 
         String token = jwtService.generate(user, studentId);
         return new TokenResponse(token, "Bearer", jwtService.getExpiresInSeconds());
+    }
+
+    /** Exécute l'action après le commit ; sans transaction active (tests unitaires), tout de suite. */
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     private String generateMatricule() {

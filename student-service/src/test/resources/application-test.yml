@@ -20,4 +20,5 @@ spring:
 app:
   jwt:
     secret: test-secret-test-secret-test-secret-0123456789
+    expiration-minutes: 60
   internal-api-key: test-internal-key
