@@ -38,6 +38,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,22 @@ public class EnrollmentService {
     private final CourseRepository courseRepository;
     private final StudentClient studentClient;
     private final Clock clock;
+
+    @Autowired
+    public EnrollmentService(
+            EnrollmentRepository enrollmentRepository,
+            EnrollmentLineRepository enrollmentLineRepository,
+            CourseRepository courseRepository,
+            StudentClient studentClient
+    ) {
+        this(
+                enrollmentRepository,
+                enrollmentLineRepository,
+                courseRepository,
+                studentClient,
+                Clock.systemUTC()
+        );
+    }
 
     public EnrollmentService(
             EnrollmentRepository enrollmentRepository,
