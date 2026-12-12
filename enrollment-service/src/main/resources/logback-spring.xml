@@ -8,7 +8,6 @@
     </encoder>
   </appender>
 
-  <!-- Niveau 2 observabilite : actif seulement avec le profil Spring "loki" (APP_PROFILES=docker,loki) -->
   <springProfile name="loki">
     <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
       <http>
@@ -23,12 +22,16 @@
         </message>
       </format>
     </appender>
+
+    <root level="INFO">
+      <appender-ref ref="CONSOLE"/>
+      <appender-ref ref="LOKI"/>
+    </root>
   </springProfile>
 
-  <root level="INFO">
-    <appender-ref ref="CONSOLE"/>
-    <springProfile name="loki">
-      <appender-ref ref="LOKI"/>
-    </springProfile>
-  </root>
+  <springProfile name="!loki">
+    <root level="INFO">
+      <appender-ref ref="CONSOLE"/>
+    </root>
+  </springProfile>
 </configuration>
