@@ -9,3 +9,5 @@ package cm.udo.platform.payment.domain;
  * ACTIONS A MENER :
  *   1. Declarer la valeur.
  */
+
+public enum PaymentMethod { MOBILE_MONEY }
