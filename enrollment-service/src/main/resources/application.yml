@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${ENROLLMENT_DB_URL:jdbc:postgresql://localhost:5432/enrollment_db}
     username: ${POSTGRES_USER:univ}
-    password: ${POSTGRES_PASSWORD:change-me-local}
+    password: ${POSTGRES_PASSWORD:noah_pg_local_2026}
   jpa:
     open-in-view: false
     hibernate:
@@ -16,7 +16,7 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     port: 5672
     username: ${RABBITMQ_USER:univ}
-    password: ${RABBITMQ_PASSWORD:change-me-local}
+    password: ${RABBITMQ_PASSWORD:noah_rmq_local_2026}
     publisher-confirm-type: correlated
     publisher-returns: true
   data:

@@ -12,3 +12,13 @@ package cm.udo.platform.enrollment.web.dto;
  * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
  *   - jakarta.validation.constraints.*
  */
+import jakarta.validation.constraints.NotBlank;
+
+public record PayRequest(
+        @NotBlank(message = "Le moyen de paiement est obligatoire")
+        String method,
+
+        @NotBlank(message = "Le numéro de téléphone est obligatoire")
+        String phoneNumber
+) {
+}
