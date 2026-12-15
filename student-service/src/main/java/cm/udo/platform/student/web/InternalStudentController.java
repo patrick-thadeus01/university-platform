@@ -16,3 +16,27 @@ package cm.udo.platform.student.web;
  * ATTENTION (eviter les conflits et les erreurs) :
  *   - Ne jamais exposer cette route par le gateway.
  */
+import cm.udo.platform.student.service.StudentService;
+import cm.udo.platform.student.web.dto.EligibilityResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/internal/students")
+public class InternalStudentController {
+
+    private final StudentService studentService;
+
+    public InternalStudentController(StudentService studentService) {
+        this.studentService = studentService;
+    }
+
+    @GetMapping("/{id}/eligibility")
+    public EligibilityResponse eligibility(@PathVariable UUID id) {
+        return studentService.eligibility(id);
+    }
+}

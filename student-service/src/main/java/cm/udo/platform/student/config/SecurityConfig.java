@@ -30,3 +30,66 @@ package cm.udo.platform.student.config;
  *   - Quand ce fichier est ecrit : SUPPRIMER spring.autoconfigure.exclude (3 classes) dans application.yml, sinon la securite reste inactive.
  *   - Le role seul ne suffit pas : le controle du proprietaire (studentId) se fait aussi dans la couche service.
  */
+import cm.udo.platform.student.security.InternalApiKeyFilter;
+import cm.udo.platform.student.security.JwtAuthFilter;
+import cm.udo.platform.student.security.JwtService;
+import cm.udo.platform.student.web.error.ApiError;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.io.IOException;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtService jwtService,
+            ObjectMapper objectMapper,
+            @Value("${app.internal-api-key}") String internalApiKey) throws Exception {
+
+        http
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(EndpointRequest.toAnyEndpoint()).permitAll()
+                        .requestMatchers("/internal/**").hasRole("INTERNAL")
+                        .anyRequest().authenticated())
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((request, response, ex) ->
+                                write(objectMapper, request, response, 401, "UNAUTHORIZED",
+                                        "Authentification requise ou jeton invalide"))
+                        .accessDeniedHandler((request, response, ex) ->
+                                write(objectMapper, request, response, 403, "FORBIDDEN", "Accès refusé")))
+                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new InternalApiKeyFilter(internalApiKey), UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    private static void write(ObjectMapper mapper, HttpServletRequest request,
+                              HttpServletResponse response, int status, String code,
+                              String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        mapper.writeValue(response.getOutputStream(),
+                ApiError.of(status, code, message, request.getRequestURI()));
+    }
+}

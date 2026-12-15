@@ -12,3 +12,12 @@ package cm.udo.platform.student.web.dto;
  * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
  *   - jakarta.validation.constraints.*
  */
+import cm.udo.platform.student.domain.DossierStatus;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public record DossierStatusRequest(
+        @NotNull DossierStatus status,
+        @Size(max = 1000) String comment
+) {
+}

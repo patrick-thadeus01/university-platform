@@ -12,3 +12,10 @@ package cm.udo.platform.student.web.dto;
  * IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
  *   - jakarta.validation.constraints.*
  */
+import jakarta.validation.constraints.NotBlank;
+
+public record LoginRequest(
+        @NotBlank String email,
+        @NotBlank String password
+) {
+}
