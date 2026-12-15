@@ -1,20 +1,7 @@
 package cm.udo.platform.enrollment.web;
 
-/*
-- ==========================================================================
-- CourseController : catalogue
-- ==========================================================================
-- ROLE : GET /api/courses.
- *
-- ACTIONS A MENER :
--   1. @PreAuthorize STUDENT ou REGISTRAR ; renvoyer la liste (200).
- *
-- IMPORTS / BIBLIOTHEQUES A UTILISER (deja presentes dans le pom.xml) :
--   - org.springframework.web.bind.annotation.*
--   - org.springframework.security.access.prepost.PreAuthorize
- */
 import cm.udo.platform.enrollment.domain.Course;
-import cm.udo.platform.enrollment.repository.CourseRepository;
+import cm.udo.platform.enrollment.service.CourseService;
 import cm.udo.platform.enrollment.web.dto.CourseResponse;
 import java.math.BigDecimal;
 import java.util.List;
@@ -29,10 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/courses")
 public class CourseController {
 
-    private final CourseRepository courseRepository;
+    private final CourseService courseService;
 
-    public CourseController(CourseRepository courseRepository) {
-        this.courseRepository = courseRepository;
+    public CourseController(CourseService courseService) {
+        this.courseService = courseService;
     }
 
     @GetMapping
@@ -41,17 +28,10 @@ public class CourseController {
             @RequestParam(required = false) String academicYear,
             @RequestParam(required = false) String level
     ) {
-        List<Course> courses = courseRepository.findAll().stream()
-                .filter(course -> academicYear == null || academicYear.isBlank()
-                        || academicYear.equalsIgnoreCase(course.getSemester()))
-                .filter(course -> level == null || level.isBlank()
-                        || level.equalsIgnoreCase(course.getLevel()))
-                .toList();
-
+        List<Course> courses = courseService.list(level, academicYear);
         List<CourseResponse> responses = courses.stream()
                 .map(this::toResponse)
                 .toList();
-
         return ResponseEntity.ok(responses);
     }
 
