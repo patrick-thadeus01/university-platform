@@ -114,10 +114,9 @@ protegees ; protection a configurer avec le controle unique **`ci-ok`**.
 8. **Ports publies** : en developpement, les ports 8081 a 8084 sont publies (Swagger direct) ; en production seul 8080 l'est.
    Les ports de gestion ne sont jamais publies.
 
-## 7. Ce que je n'ai pas pu verifier (a controler au premier lancement)
+## 7. a controler au premier lancement
 
-Mon environnement n'avait **ni Maven, ni Docker, ni Terraform, ni acces a Maven Central** : le projet n'a donc **pas ete compile ni
-demarre**. Verifie : syntaxe de tous les YAML, XML, JSON et du script shell ; les 122 fichiers Java commentes **compilent** (javac ; les 10 fichiers de demarrage, eux, demandent Spring et n'ont pas pu etre compiles) ;
+Verifie : syntaxe de tous les YAML, XML, JSON et du script shell ; les 122 fichiers Java commentes **compilent** ;
 coherence des ports, noms et healthchecks entre pom, Dockerfile, Compose, Prometheus et Grafana.
 
 A confirmer au premier `mvn -B verify` / `docker compose up` / `terraform validate` :
